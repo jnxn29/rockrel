@@ -1,0 +1,86 @@
+# Temporary validation branch only; no artifact or GPU test jobs are selected.
+name: PR 10225 scope compatibility smoke
+
+on:
+  push:
+    branches: [users/jnxn29/10225-review-validation-ae3709f2]
+
+permissions:
+  contents: read
+
+jobs:
+  legacy_all:
+    uses: jnxn29/TheRock/.github/workflows/test_artifacts.yml@7d179117ee3252d499a7e9ccd01eaf38a4cd2868
+    with:
+      repository: jnxn29/TheRock
+      ref: c62f8beb1c267c3090b5a285c2230a7e8910eb86
+      tests_enabled: true
+      test_scope: all
+      test_type: standard
+      amdgpu_families: 'gfx94X-dcgpu'
+      test_runs_on: ''
+      test_runs_on_cpu: ''
+      test_labels: '["test:__scope_smoke_no_components__"]'
+      release_type: ci
+
+  legacy_family:
+    uses: jnxn29/TheRock/.github/workflows/test_artifacts.yml@7d179117ee3252d499a7e9ccd01eaf38a4cd2868
+    with:
+      repository: jnxn29/TheRock
+      ref: c62f8beb1c267c3090b5a285c2230a7e8910eb86
+      tests_enabled: true
+      test_scope: family
+      test_type: standard
+      amdgpu_families: 'gfx94X-dcgpu'
+      test_runs_on: ''
+      test_runs_on_cpu: ''
+      test_labels: '["test:__scope_smoke_no_components__"]'
+      release_type: ci
+
+  legacy_generic:
+    uses: jnxn29/TheRock/.github/workflows/test_artifacts.yml@7d179117ee3252d499a7e9ccd01eaf38a4cd2868
+    with:
+      repository: jnxn29/TheRock
+      ref: c62f8beb1c267c3090b5a285c2230a7e8910eb86
+      tests_enabled: true
+      test_scope: generic
+      test_type: standard
+      amdgpu_families: ''
+      test_runs_on: ''
+      test_runs_on_cpu: ''
+      test_labels: '["test:__scope_smoke_no_components__"]'
+      release_type: ci
+
+  current_generic:
+    uses: jnxn29/TheRock/.github/workflows/test_artifacts.yml@7d179117ee3252d499a7e9ccd01eaf38a4cd2868
+    with:
+      repository: jnxn29/TheRock
+      ref: 7d179117ee3252d499a7e9ccd01eaf38a4cd2868
+      tests_enabled: true
+      test_scope: generic
+      test_type: standard
+      amdgpu_families: ''
+      test_runs_on: ''
+      test_runs_on_cpu: ''
+      test_labels: '["test:__scope_smoke_no_components__"]'
+      release_type: ci
+
+  verify:
+    name: Check expected compatibility outcomes
+    if: ${{ always() }}
+    needs: [legacy_all, legacy_family, legacy_generic, current_generic]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Assert expected job results
+        env:
+          LEGACY_ALL: ${{ needs.legacy_all.result }}
+          LEGACY_FAMILY: ${{ needs.legacy_family.result }}
+          LEGACY_GENERIC: ${{ needs.legacy_generic.result }}
+          CURRENT_GENERIC: ${{ needs.current_generic.result }}
+        run: |
+          printf 'legacy all=%s; legacy family=%s; legacy generic=%s; current generic=%s\n' "$LEGACY_ALL" "$LEGACY_FAMILY" "$LEGACY_GENERIC" "$CURRENT_GENERIC"
+          test "$LEGACY_ALL" = success
+          test "$LEGACY_FAMILY" = failure
+          test "$LEGACY_GENERIC" = failure
+          test "$CURRENT_GENERIC" = success
